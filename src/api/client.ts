@@ -13,23 +13,24 @@ export default api;
 // ── Types ────────────────────────────────────────────────────────────────────
 
 export interface Stats {
-  total_calls: number;
-  committed_amount: number;
+  total_debtors: number;
+  calls_made: number;
+  total_committed: number;
   recovery_rate: number;
-  refused: number;
-  active_campaigns: number;
+  avg_call_duration: number;
 }
 
 export interface Campaign {
   id: string;
   name: string;
-  debtor_count: number;
+  total_debtors: number;
   calls_made: number;
-  committed_amount: number;
-  status: 'ACTIVE' | 'PAUSED' | 'COMPLETED';
+  total_committed: number;
+  status: 'active' | 'completed' | 'paused';
+  created_at: string;
 }
 
-export type DebtorStatus = 'PENDING' | 'CALLED' | 'COMMITTED' | 'REFUSED' | 'NO_ANSWER';
+export type DebtorStatus = 'pending' | 'called' | 'committed' | 'refused' | 'no_answer';
 
 export interface Debtor {
   id: string;
@@ -39,13 +40,36 @@ export interface Debtor {
   invoice_amount: number;
   due_date: string;
   status: DebtorStatus;
-  committed_amount?: number;
-  payment_date?: string;
-  objection?: string;
-  sentiment?: string;
-  call_duration?: number;
-  transcript?: string;
-  recording_url?: string;
-  summary?: string;
-  campaign_id: string;
+  committed_amount: number | null;
+  payment_date: string | null;
+  objection_type: string | null;
+  call_duration: number | null;
+  transcript: string | null;
+  campaign_id: string | null;
+  created_at: string;
+}
+
+export interface BolnaExecution {
+  id: string;
+  agent_id: string;
+  conversation_time: number;
+  total_cost: number;
+  status: string;
+  error_message: string | null;
+  transcript: string | null;
+  created_at: string;
+  extracted_data: {
+    call_outcome?: string;
+    committed_amount?: number | string;
+    payment_date?: string;
+    objection_type?: string;
+  } | null;
+  telephony_data: {
+    duration: string;
+    to_number: string;
+    from_number: string;
+    recording_url: string | null;
+    call_type: string;
+    hangup_reason: string;
+  } | null;
 }

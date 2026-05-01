@@ -7,11 +7,11 @@ function buildTickerText(stats: Stats): string {
   const fmt = (n: number) => n.toLocaleString('en-IN');
   const fmtInr = (n: number) => `₹${fmt(n)}`;
   return [
-    `TOTAL CALLS${SEPARATOR}${fmt(stats.total_calls)}`,
-    `COMMITTED${SEPARATOR}${fmtInr(stats.committed_amount)}`,
-    `RECOVERY RATE${SEPARATOR}${stats.recovery_rate.toFixed(1)}%`,
-    `REFUSED${SEPARATOR}${fmt(stats.refused)}`,
-    `ACTIVE CAMPAIGNS${SEPARATOR}${fmt(stats.active_campaigns)}`,
+    `TOTAL CALLS${SEPARATOR}${fmt(stats.calls_made)}`,
+    `COMMITTED${SEPARATOR}${fmtInr(stats.total_committed)}`,
+    `RECOVERY RATE${SEPARATOR}${stats.recovery_rate}%`,
+    `TOTAL DEBTORS${SEPARATOR}${fmt(stats.total_debtors)}`,
+    `AVG CALL DURATION${SEPARATOR}${fmt(stats.avg_call_duration)}s`,
   ].join('  ·  ');
 }
 

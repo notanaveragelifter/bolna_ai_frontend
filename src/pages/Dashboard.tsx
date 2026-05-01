@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import api, { type Stats, type Campaign, type Debtor } from '../api/client';
+import api, { type Stats, type Campaign, type Debtor, type BolnaExecution } from '../api/client';
 import StatCard from '../components/StatCard';
 import CampaignTable from '../components/CampaignTable';
 import DebtorTable from '../components/DebtorTable';
@@ -21,9 +21,11 @@ export default function Dashboard() {
   const [stats, setStats]               = useState<Stats | null>(null);
   const [campaigns, setCampaigns]       = useState<Campaign[]>([]);
   const [debtors, setDebtors]           = useState<Debtor[]>([]);
+  const [executions, setExecutions]     = useState<BolnaExecution[]>([]);
   const [statsLoading, setStatsLoading] = useState(true);
   const [camLoading, setCamLoading]     = useState(true);
   const [debLoading, setDebLoading]     = useState(true);
+  const [execLoading, setExecLoading]   = useState(true);
   const [error, setError]               = useState('');
 
   useEffect(() => {
@@ -41,6 +43,11 @@ export default function Dashboard() {
       .then(r => setDebtors(r.data))
       .catch(() => {})
       .finally(() => setDebLoading(false));
+
+    api.get<BolnaExecution[]>('/stats/executions')
+      .then(r => setExecutions(r.data))
+      .catch(() => console.error('Failed to load executions'))
+      .finally(() => setExecLoading(false));
   }, []);
 
   return (
@@ -61,10 +68,10 @@ export default function Dashboard() {
           ))
         ) : stats ? (
           <>
-            <StatCard label="Calls Made"      value={stats.total_calls} />
-            <StatCard label="₹ Committed"     value={stats.committed_amount} prefix="₹" />
-            <StatCard label="Recovery Rate"   value={`${stats.recovery_rate.toFixed(1)}%`} />
-            <StatCard label="Refused"         value={stats.refused} />
+            <StatCard label="Calls Made"      value={stats.calls_made} />
+            <StatCard label="₹ Committed"     value={stats.total_committed} prefix="₹" />
+            <StatCard label="Recovery Rate"   value={`${stats.recovery_rate}%`} />
+            <StatCard label="Total Debtors"   value={stats.total_debtors} />
           </>
         ) : null}
       </div>
@@ -81,7 +88,7 @@ export default function Dashboard() {
       <section>
         <SectionHeader tag="DEBTORS" title="Debtor List" />
         <div className="border border-[rgba(57,255,20,0.12)] p-4">
-          <DebtorTable debtors={debtors} loading={debLoading} />
+          <DebtorTable debtors={debtors} executions={executions} loading={debLoading || execLoading} />
         </div>
       </section>
     </div>
