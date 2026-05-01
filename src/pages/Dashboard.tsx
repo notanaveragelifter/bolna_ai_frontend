@@ -52,6 +52,10 @@ export default function Dashboard() {
 
   return (
     <div className="page-fade px-6 py-8 max-w-7xl mx-auto">
+      <p className="mb-6 text-xs tracking-widest text-neutral-300 uppercase">
+        Built on Bolna AI, backed by Y Combinator.
+      </p>
+
       {error && (
         <div className="border border-red-500 bg-red-950/20 text-red-400 text-xs tracking-widest p-4 mb-6">
           {error}
