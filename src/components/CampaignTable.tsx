@@ -7,10 +7,15 @@ interface Props {
 }
 
 const STATUS_COLOR: Record<string, string> = {
-  ACTIVE:    'text-[#39ff14] border-[#39ff14]',
-  PAUSED:    'text-yellow-400 border-yellow-400',
-  COMPLETED: 'text-neutral-400 border-neutral-500',
+  active:    'text-[#39ff14] border-[#39ff14]',
+  paused:    'text-yellow-400 border-yellow-400',
+  completed: 'text-neutral-400 border-neutral-500',
 };
+
+function formatNumber(value: unknown): string {
+  const n = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(n) ? n.toLocaleString('en-IN') : '0';
+}
 
 export default function CampaignTable({ campaigns, loading }: Props) {
   const [triggering, setTriggering] = useState<string | null>(null);
@@ -66,10 +71,10 @@ export default function CampaignTable({ campaigns, loading }: Props) {
               className="border-b border-[rgba(255,255,255,0.04)] hover:bg-[rgba(255,255,255,0.03)] transition-colors"
             >
               <td className="py-3 pr-6 text-white font-medium">{c.name}</td>
-              <td className="py-3 pr-6 text-neutral-300">{c.debtor_count.toLocaleString('en-IN')}</td>
-              <td className="py-3 pr-6 text-neutral-300">{c.calls_made.toLocaleString('en-IN')}</td>
+              <td className="py-3 pr-6 text-neutral-300">{formatNumber(c.total_debtors)}</td>
+              <td className="py-3 pr-6 text-neutral-300">{formatNumber(c.calls_made)}</td>
               <td className="py-3 pr-6 text-[#39ff14]">
-                ₹{c.committed_amount.toLocaleString('en-IN')}
+                ₹{formatNumber(c.total_committed)}
               </td>
               <td className="py-3 pr-6">
                 <span className={`border text-[9px] tracking-widest uppercase px-2 py-0.5 font-bold ${STATUS_COLOR[c.status] ?? 'text-neutral-400 border-neutral-500'}`}>

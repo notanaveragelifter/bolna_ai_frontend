@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import api, { type Debtor } from '../api/client';
-import StatusBadge from '../components/StatusBadge';
+import api, { type Debtor, type BolnaExecution } from '../api/client';
 
 function MetaCard({ label, value, accent }: { label: string; value: React.ReactNode; accent?: boolean }) {
   return (
@@ -32,17 +31,31 @@ function TranscriptLine({ line }: { line: string }) {
   return <p className="text-[11px] text-neutral-600 leading-relaxed">{line}</p>;
 }
 
+function formatNumber(value: unknown): string {
+  const n = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(n) ? n.toLocaleString('en-IN') : '0';
+}
+
 export default function DebtorDetail() {
-  const { id }                  = useParams<{ id: string }>();
-  const navigate                = useNavigate();
-  const [debtor, setDebtor]     = useState<Debtor | null>(null);
-  const [loading, setLoading]   = useState(true);
-  const [error, setError]       = useState('');
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const [debtor, setDebtor] = useState<Debtor | null>(null);
+  const [execution, setExecution] = useState<BolnaExecution | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (!id) return;
-    api.get<Debtor>(`/debtors/${id}`)
-      .then(r => setDebtor(r.data))
+
+    Promise.all([
+      api.get<Debtor>(`/debtors/${id}`),
+      api.get<BolnaExecution[]>('/stats/executions').catch(() => ({ data: [] }))
+    ])
+      .then(([debtorRes, execsRes]) => {
+        setDebtor(debtorRes.data);
+        const exec = execsRes.data.find(e => e.telephony_data?.to_number === debtorRes.data.phone);
+        if (exec) setExecution(exec);
+      })
       .catch(() => setError('FAILED TO LOAD DEBTOR. CHECK ID AND CONNECTION.'))
       .finally(() => setLoading(false));
   }, [id]);
@@ -68,9 +81,22 @@ export default function DebtorDetail() {
     );
   }
 
-  const transcriptLines = debtor.transcript
-    ? debtor.transcript.split('\n').filter(Boolean)
+  const transcriptText = execution?.transcript || debtor.transcript;
+  const transcriptLines = transcriptText
+    ? transcriptText.split('\n').filter(Boolean)
     : [];
+
+  const actualStatus = execution?.status || debtor.status;
+  const actualDuration = execution?.conversation_time ?? debtor.call_duration;
+
+  const extracted = execution?.extracted_data;
+
+  const actualCommittedAmount = extracted?.committed_amount != null
+    ? Number(extracted.committed_amount)
+    : debtor.committed_amount;
+
+  const actualPaymentDate = extracted?.payment_date ?? debtor.payment_date;
+  const actualObjectionType = extracted?.objection_type ?? debtor.objection_type;
 
   return (
     <div className="page-fade px-6 py-8 max-w-7xl mx-auto">
@@ -100,42 +126,38 @@ export default function DebtorDetail() {
           <div className="grid grid-cols-2 gap-3">
             <div className="border border-[rgba(57,255,20,0.12)] p-4 col-span-2">
               <p className="text-[9px] tracking-widest uppercase text-neutral-600 mb-2">Status</p>
-              <StatusBadge status={debtor.status} />
+              <span className={`px-2 py-0.5 border text-xs uppercase tracking-widest ${actualStatus === 'completed' || actualStatus === 'committed' ? 'border-green-500/30 text-green-400' :
+                  actualStatus === 'failed' || actualStatus === 'refused' ? 'border-red-500/30 text-red-400' :
+                    actualStatus === 'busy' || actualStatus === 'no-answer' || actualStatus === 'no_answer' ? 'border-yellow-500/30 text-yellow-400' :
+                      'border-neutral-500/30 text-neutral-400'
+                }`}>
+                {actualStatus}
+              </span>
             </div>
             <MetaCard
               label="Invoice Amount"
-              value={`₹${debtor.invoice_amount.toLocaleString('en-IN')}`}
+              value={`₹${formatNumber(debtor.invoice_amount)}`}
             />
             <MetaCard
               label="Committed Amount"
-              value={debtor.committed_amount != null
-                ? `₹${debtor.committed_amount.toLocaleString('en-IN')}`
+              value={actualCommittedAmount != null
+                ? `₹${formatNumber(actualCommittedAmount)}`
                 : '—'}
-              accent={debtor.committed_amount != null}
+              accent={actualCommittedAmount != null}
             />
-            <MetaCard label="Payment Date"   value={debtor.payment_date   ?? '—'} />
-            <MetaCard label="Objection Type" value={debtor.objection      ?? '—'} />
-            <MetaCard label="Sentiment"      value={debtor.sentiment      ?? '—'} />
+            <MetaCard label="Payment Date" value={actualPaymentDate ?? '—'} />
+            <MetaCard label="Objection Type" value={actualObjectionType ?? '—'} />
             <MetaCard
               label="Call Duration"
-              value={debtor.call_duration != null ? `${debtor.call_duration}s` : '—'}
+              value={actualDuration != null ? `${actualDuration}s` : '—'}
             />
           </div>
 
           {/* Recording */}
-          {debtor.recording_url && (
-            <div className="border border-[rgba(57,255,20,0.12)] p-4">
-              <p className="text-[9px] tracking-widest uppercase text-neutral-600 mb-3">Recording</p>
-              {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-              <audio controls src={debtor.recording_url} />
-            </div>
-          )}
-
-          {/* Summary */}
-          {debtor.summary && (
-            <div className="border border-[rgba(57,255,20,0.2)] p-4 bg-[rgba(57,255,20,0.03)]">
-              <p className="text-[9px] tracking-widest uppercase text-neutral-600 mb-2">[AI SUMMARY]</p>
-              <p className="text-neutral-300 text-xs leading-relaxed">{debtor.summary}</p>
+          {execution?.telephony_data?.recording_url && (
+            <div className="border border-[rgba(57,255,20,0.12)] p-4 mt-2">
+              <p className="text-[9px] tracking-widest uppercase text-neutral-600 mb-2">Call Recording</p>
+              <audio controls src={execution.telephony_data.recording_url} className="w-full h-10 invert brightness-150 grayscale" />
             </div>
           )}
         </div>
